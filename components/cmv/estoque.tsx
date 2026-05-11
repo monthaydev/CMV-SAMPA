@@ -99,12 +99,19 @@ export function Estoque({ dataInicio, dataFim, produtos, data, contagemInicial, 
       erroBanco = error;
     } else {
       if (!novoLancamento.produto || !novoLancamento.quantidade) return toast.error("Preencha produto e quantiadade!")
+      
       const prod = produtos.find((p: any) => p.nome === novoLancamento.produto)
-      const valUnit = parseFloat(contagemInicial[prod.id]?.valor || "0")
+      
+      // 🔥 A MÁGICA AQUI: Puxa o preço real do insumo (da última compra ou do inicial)
+      const valUnit = getPrecoFinalAplicado(prod.id, prod.nome);
+      
+      const qtdParaAbater = parseFloat(novoLancamento.quantidade.replace(',', '.'));
+      const valorTotalAbate = qtdParaAbater * valUnit;
+
       const { error } = await supabase.from('saidas_avulsas').insert([{ 
         produto_id: prod.id, 
-        quantidade: parseFloat(novoLancamento.quantidade.replace(',', '.')), 
-        valor_total: parseFloat(novoLancamento.quantidade.replace(',', '.')) * valUnit,
+        quantidade: qtdParaAbater, 
+        valor_total: valorTotalAbate, // Agora salva o valor real!
         motivo: novoLancamento.motivo, 
         data_saida: dataInicio 
       }])
